@@ -1,0 +1,17 @@
+{
+  "name": "2027-hard-challenge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack 365-day self-improvement and discipline command center for 2027.",
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c magenta,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "build": "npm run build --prefix client",
+    "start": "npm run start --prefix server",
+    "test": "npm test --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
