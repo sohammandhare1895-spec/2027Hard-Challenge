@@ -1,0 +1,1262 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 Hard Challenge — Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #f1f4f9;
+      --bg-panel: #ffffff;
+      --bg-alt: #f6f8fc;
+      --bg-elev: #eaeef5;
+      --border: rgba(15,23,42,.11);
+      --border-strong: rgba(255,92,26,.45);
+      --text: #0b0e14;
+      --text-2: #475569;
+      --muted: #64748b;
+      --grid: rgba(15,23,42,.04);
+      --orange: #ff5c1a;
+      --crimson: #ef233c;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --blue: #3b82f6;
+      --sky: #0ea5e9;
+    }
+    html.dark {
+      --bg-canvas: #070709;
+      --bg-panel: #0e1015;
+      --bg-alt: #131720;
+      --bg-elev: #1a1f2b;
+      --border: rgba(255,255,255,.08);
+      --border-strong: rgba(255,92,26,.42);
+      --text: #f8fafc;
+      --text-2: #9aa3b2;
+      --muted: #657086;
+      --grid: rgba(255,255,255,.028);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{min-height:100%;font-family:Inter,system-ui,sans-serif;background:var(--bg-canvas);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+    body{background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,var(--grid) 1px,transparent 1px);background-size:36px 36px}
+    .font-disp{font-family:'Chakra Petch',system-ui,sans-serif}
+    .font-mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+    a,button{font:inherit;cursor:pointer}
+    button{background:none;border:none;color:inherit}
+
+    /* Layout */
+    .app{display:flex;min-height:100vh}
+    .sidebar{position:fixed;top:0;left:0;bottom:0;width:268px;background:var(--bg-panel);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:40;transition:transform .28s ease}
+    .main{flex:1;margin-left:268px;display:flex;flex-direction:column;min-height:100vh;width:calc(100% - 268px)}
+    .topbar{position:sticky;top:0;z-index:30;height:64px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--bg-panel) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+    .content{padding:28px;max-width:1420px;width:100%;margin:0 auto;flex:1}
+    .backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:35}
+    .menu-btn{display:none}
+    @media(max-width:1024px){
+      .sidebar{transform:translateX(-100%)}
+      .sidebar.open{transform:translateX(0)}
+      .backdrop.open{display:block}
+      .main{margin-left:0;width:100%}
+      .menu-btn{display:inline-flex;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--bg-elev)}
+      .content{padding:18px 14px}
+    }
+
+    /* Brand */
+    .brand{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--border)}
+    .badge27{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,var(--orange),var(--crimson));display:grid;place-items:center;font-family:'Chakra Petch',sans-serif;font-weight:700;color:#fff;font-size:15px;box-shadow:0 8px 24px -6px rgba(255,92,26,.6);position:relative;flex-shrink:0}
+    .badge27::after{content:'';position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:#34d399;border:2px solid var(--bg-panel)}
+    .nav{flex:1;overflow-y:auto;padding:12px}
+    .nav-btn{width:100%;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:11px;color:var(--text-2);font-family:'Chakra Petch',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:13px;margin-bottom:4px;border:1px solid transparent;position:relative;transition:.18s}
+    .nav-btn:hover{background:var(--bg-elev);color:var(--text)}
+    .nav-btn.active{background:linear-gradient(90deg,rgba(255,92,26,.18),rgba(239,35,60,.08));border-color:rgba(255,92,26,.34);color:var(--text)}
+    .nav-btn.active::before{content:'';position:absolute;left:-1px;top:50%;transform:translateY(-50%);width:4px;height:22px;border-radius:0 4px 4px 0;background:var(--orange);box-shadow:0 0 12px var(--orange)}
+    .side-strip{margin:14px 14px 4px;padding:12px;border-radius:12px;border:1px solid rgba(255,92,26,.24);background:linear-gradient(120deg,rgba(255,92,26,.11),rgba(239,35,60,.05))}
+    .bar-bg{height:6px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden;margin-top:8px}
+    .bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--orange),var(--crimson));transition:width .5s ease}
+
+    /* Cards */
+    .card{background:var(--bg-panel);border:1px solid var(--border);border-radius:14px;padding:20px;position:relative;transition:border-color .22s,transform .22s}
+    html.dark .card{background:linear-gradient(180deg,rgba(19,23,32,.95),rgba(12,14,19,.98));box-shadow:0 12px 30px -16px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.04)}
+    .card-hover:hover{border-color:var(--border-strong);transform:translateY(-1px)}
+    .hud::before,.hud::after{content:'';position:absolute;width:12px;height:12px;border:2px solid rgba(255,92,26,.55);pointer-events:none}
+    .hud::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:14px}
+    .hud::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:14px}
+
+    /* Buttons & Inputs */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:10px;font-family:'Chakra Petch',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:12px;transition:.18s}
+    .btn-primary{background:linear-gradient(135deg,var(--orange),var(--crimson));color:#fff;box-shadow:0 6px 22px -6px rgba(255,92,26,.6)}
+    .btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 26px -6px rgba(239,35,60,.7)}
+    .btn-sec{background:var(--bg-elev);border:1px solid var(--border);color:var(--text)}
+    .btn-sec:hover:not(:disabled){border-color:rgba(255,92,26,.5)}
+    .btn-danger{background:rgba(239,35,60,.14);border:1px solid rgba(239,35,60,.4);color:#f87171}
+    .btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+    .inp{width:100%;background:var(--bg-alt);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;outline:none;transition:.18s}
+    .inp:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,92,26,.16)}
+    .inp:disabled{opacity:.58}
+    label.lbl{display:block;font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:6px}
+
+    /* Pills */
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.1em;border:1px solid}
+    .pill-ok{color:#34d399;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.12)}
+    .pill-warn{color:#fbbf24;border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.12)}
+    .pill-bad{color:#f87171;border-color:rgba(239,35,60,.4);background:rgba(239,35,60,.12)}
+    .pill-blue{color:#60a5fa;border-color:rgba(59,130,246,.4);background:rgba(59,130,246,.14)}
+    .pill-org{color:var(--orange);border-color:rgba(255,92,26,.35);background:rgba(255,92,26,.12)}
+
+    /* Grids */
+    .grid{display:grid;gap:16px}
+    .g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .g-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .g-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .g-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .g-hero{grid-template-columns:360px 1fr}
+    @media(max-width:1180px){.g-hero{grid-template-columns:1fr}.g-5{grid-template-columns:repeat(2,1fr)}.g-4{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:760px){.g-2,.g-3{grid-template-columns:1fr}.g-5{grid-template-columns:1fr}}
+
+    /* Animations */
+    @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    .enter{animation:fadeUp .26s cubic-bezier(.22,1,.36,1)}
+    @keyframes wave{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+    .water-tank{position:relative;height:56px;border-radius:14px;border:1px solid rgba(14,165,233,.35);background:#071019;overflow:hidden}
+    .water-fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#0284c7,#06b6d4,#3b82f6);transition:width .6s ease}
+    .water-fill::before{content:'';position:absolute;top:-11px;left:0;width:200%;height:22px;background:radial-gradient(circle at 20px 16px,rgba(125,211,252,.55) 13px,transparent 14px);background-size:40px 22px;animation:wave 3.2s linear infinite}
+
+    /* Calendar */
+    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+    .cal-cell{aspect-ratio:1;border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--border);transition:.15s}
+    .cal-cell:hover{transform:scale(1.07)}
+    .st-completed{background:rgba(16,185,129,.22);border-color:rgba(16,185,129,.5);color:#34d399}
+    .st-partial{background:rgba(245,158,11,.22);border-color:rgba(245,158,11,.5);color:#fbbf24}
+    .st-missed{background:rgba(239,35,60,.2);border-color:rgba(239,35,60,.45);color:#f87171}
+    .st-future{background:rgba(148,163,184,.08);color:var(--muted)}
+    .st-today{border:2px solid var(--blue)!important;box-shadow:0 0 14px rgba(59,130,246,.55);background:rgba(59,130,246,.22);color:#93c5fd;font-weight:700}
+
+    /* Sticky Submit Bar */
+    .submit-bar{position:fixed;bottom:0;left:268px;right:0;padding:12px 24px;background:color-mix(in srgb,var(--bg-panel) 94%,transparent);backdrop-filter:blur(16px);border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;z-index:25}
+    @media(max-width:1024px){.submit-bar{left:0;padding:10px 14px}}
+
+    /* Webcam & Gallery */
+    .cam-box{position:relative;aspect-ratio:4/3;max-height:380px;width:100%;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#050608;display:flex;align-items:center;justify-content:center}
+    .cam-box video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+    .cam-box img{width:100%;height:100%;object-fit:cover}
+    .reticle{position:absolute;inset:20px;border:1px solid rgba(255,92,26,.4);border-radius:12px;pointer-events:none}
+    .compare-box{position:relative;aspect-ratio:4/3;max-width:560px;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#000}
+    .compare-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .compare-box input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;z-index:5}
+
+    /* Heatmap */
+    .heat-wrap{overflow-x:auto;padding-bottom:8px}
+    .heat-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,14px);gap:5px;width:max-content}
+    .heat-cell{width:14px;height:14px;border-radius:3px;transition:.15s}
+    .heat-cell:hover{transform:scale(1.5)}
+
+    /* Modal & Toast */
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(5px);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
+    .modal{max-width:520px;width:100%;max-height:90vh;overflow-y:auto}
+    .toast{position:fixed;bottom:20px;right:20px;z-index:95;max-width:390px;padding:14px 16px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:0 18px 40px rgba(0,0,0,.55);border:1px solid}
+    .toast-ok{background:#052e16;border-color:#10b981;color:#d1fae5}
+    .toast-warn{background:#451a03;border-color:#f59e0b;color:#fef3c7}
+    .toast-bad{background:#450a0a;border-color:#ef4444;color:#fee2e2}
+    .toast-info{background:#0f172a;border-color:#3b82f6;color:#e0f2fe}
+
+    .text-grad{background:linear-gradient(90deg,var(--orange),var(--crimson));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .muted{color:var(--muted)} .text2{color:var(--text-2)} .org{color:var(--orange)} .emr{color:#34d399} .red{color:#f87171} .sky{color:#38bdf8} .amb{color:#fbbf24}
+    .flex{display:flex;align-items:center;gap:8px} .between{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .mt1{margin-top:6px}.mt2{margin-top:12px}.mt3{margin-top:18px}.mt4{margin-top:24px}.mb2{margin-bottom:12px}.mb3{margin-bottom:18px}
+    .row-wrap{display:flex;flex-wrap:wrap;gap:8px}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="backdrop" id="backdrop" onclick="toggleMobile(false)"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="badge27">27</div>
+      <div>
+        <div class="font-disp" style="font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:.06em;line-height:1.1">2027 Hard</div>
+        <div class="font-mono org" style="font-size:10px;text-transform:uppercase;letter-spacing:.18em">Challenge HQ</div>
+      </div>
+    </div>
+    <div class="side-strip">
+      <div class="between font-mono" style="font-size:11px;text-transform:uppercase">
+        <span id="sideDay">Day 1 / 365</span>
+        <span class="org" id="sideDone">0 Done</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="sideBar" style="width:0%"></div></div>
+      <div class="flex mt2" style="font-size:12px;font-weight:600">🔥 <span id="sideStreak">0 Day Active Streak</span></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div style="padding:14px;border-top:1px solid var(--border)">
+      <button class="btn btn-sec" style="width:100%" onclick="toggleTheme()" id="themeBtn">🌙 Tactical Dark</button>
+      <div class="font-mono muted mt1" style="font-size:10px;text-align:center;letter-spacing:.14em;text-transform:uppercase">Asia/Kolkata · Local Standalone</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="flex">
+        <button class="menu-btn" onclick="toggleMobile(true)">☰</button>
+        <div class="font-mono muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.14em">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399;margin-right:6px"></span>
+          <span id="topDay">Day 1/365</span> · Reset <span id="topClock" style="color:var(--text);font-weight:700">--:--:--</span>
+        </div>
+      </div>
+      <div class="flex">
+        <span class="pill pill-org" id="topStreak">🔥 0 Streak</span>
+        <button class="btn btn-sec" style="padding:7px 12px" onclick="toggleTheme()">Theme</button>
+      </div>
+    </header>
+
+    <main class="content" id="view"></main>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+const YEAR = 2027, TOTAL = 365, TZ = 'Asia/Kolkata';
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MSHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const QUOTES = [
+  ['Discipline is choosing between what you want now and what you want most.','Abraham Lincoln'],
+  ['We are what we repeatedly do. Excellence, then, is not an act, but a habit.','Will Durant'],
+  ['Hard choices, easy life. Easy choices, hard life.','Jerzy Gregorek'],
+  ['You do not rise to the level of your goals. You fall to the level of your systems.','James Clear'],
+  ['Conquer yourself rather than the world.','René Descartes'],
+  ['The pain of discipline weighs ounces. The pain of regret weighs tons.','Jim Rohn'],
+  ['No one is coming to save you. Build the version of yourself you respect.','2027 Hard Challenge'],
+  ['Small daily improvements over 365 days produce unbreakable momentum.','Command Doctrine'],
+];
+const NAV = [
+  ['dashboard','◈','Dashboard'],
+  ['calendar','▦','2027 Calendar'],
+  ['journal','◎',"Today's Challenge"],
+  ['reading','▤','Reading Planner'],
+  ['gallery','▣','Progress Gallery'],
+  ['analytics','◩','Analytics'],
+  ['rules','⬡','Challenge Rules'],
+  ['settings','⚙','Settings'],
+];
+
+const DEFAULT_SETTINGS = {
+  nutritionPlanName:'Clean Whole-Food Protocol',
+  noCheatMeals:true, noAlcohol:true, minWorkoutMinutes:45, requireOutdoorWorkout:true,
+  dailyWaterTargetLitres:3.8, minReadingPages:10, requireProgressPhoto:true,
+  reminderTime:'21:00', warningHoursBeforeMidnight:3, athleteName:'Operator'
+};
+
+// State
+const loadJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const saveJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+let state = {
+  page: 'dashboard',
+  journalDate: null,
+  calMonth: 'all',
+  galMonth: 'all',
+  compareMode: 'slider',
+  sliderPos: 50,
+  quoteOffset: 0,
+  bookFilter: 'all',
+  entries: loadJSON('hc2027_entries', {}),
+  books: loadJSON('hc2027_books', []),
+  settings: { ...DEFAULT_SETTINGS, ...loadJSON('hc2027_settings', {}) },
+  photos: {},
+  camStream: null,
+  capturedPreview: null,
+  leftPhotoDate: '',
+  rightPhotoDate: '',
+  camError: '',
+};
+
+// IndexedDB for private progress photos
+const openPhotoDB = () => new Promise((res, rej) => {
+  const req = indexedDB.open('HardChallenge2027DB', 1);
+  req.onupgradeneeded = () => {
+    const db = req.result;
+    if (!db.objectStoreNames.contains('progressPhotos')) db.createObjectStore('progressPhotos', { keyPath: 'date' });
+  };
+  req.onsuccess = () => res(req.result);
+  req.onerror = () => rej(req.error);
+});
+async function idbGetAll() {
+  const db = await openPhotoDB();
+  return new Promise((res) => {
+    const tx = db.transaction('progressPhotos','readonly');
+    const r = tx.objectStore('progressPhotos').getAll();
+    r.onsuccess = () => res((r.result||[]).sort((a,b)=>a.date.localeCompare(b.date)));
+    r.onerror = () => res([]);
+  });
+}
+async function idbPut(rec) {
+  const db = await openPhotoDB();
+  return new Promise((res,rej)=>{
+    const tx = db.transaction('progressPhotos','readwrite');
+    tx.objectStore('progressPhotos').put(rec);
+    tx.oncomplete=()=>res(rec); tx.onerror=()=>rej(tx.error);
+  });
+}
+async function idbDel(date) {
+  const db = await openPhotoDB();
+  return new Promise((res)=>{
+    const tx = db.transaction('progressPhotos','readwrite');
+    tx.objectStore('progressPhotos').delete(date);
+    tx.oncomplete=()=>res(true);
+  });
+}
+async function idbClear() {
+  const db = await openPhotoDB();
+  return new Promise((res)=>{
+    const tx = db.transaction('progressPhotos','readwrite');
+    tx.objectStore('progressPhotos').clear();
+    tx.oncomplete=()=>res(true);
+  });
+}
+
+// Date Helpers (Asia/Kolkata)
+function getNowIST() {
+  const f = new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  const p = {};
+  for (const x of f.formatToParts(new Date())) if (x.type!=='literal') p[x.type]=x.value;
+  const h = p.hour==='24'?'00':p.hour;
+  const date = `${p.year}-${p.month}-${p.day}`;
+  const secsLeft = Math.max(0, 86400 - (Number(h)*3600 + Number(p.minute)*60 + Number(p.second)));
+  return { date, secsLeft, time:`${h}:${p.minute}:${p.second}` };
+}
+function getTodayStr() {
+  const d = getNowIST().date;
+  return d < '2027-01-01' ? '2027-01-01' : d > '2027-12-31' ? '2027-12-31' : d;
+}
+function dayNum(dateStr) {
+  const [y,m,d] = dateStr.split('-').map(Number);
+  return Math.floor((Date.UTC(y,m-1,d) - Date.UTC(YEAR,0,1)) / 86400000) + 1;
+}
+function dateFromDay(n) { return new Date(Date.UTC(YEAR,0,n)).toISOString().slice(0,10); }
+function readableDate(ds) {
+  const [y,m,d] = ds.split('-').map(Number);
+  return new Date(Date.UTC(y,m-1,d)).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+}
+function fmtClock(s) {
+  s=Math.max(0,Math.floor(s));
+  return [Math.floor(s/3600),Math.floor((s%3600)/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');
+}
+function esc(v){ return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
+function emptyEntry() {
+  return {
+    nutrition:{breakfast:'',lunch:'',eveningSnacks:'',dinner:'',otherFood:'',cheatMeal:false,alcoholConsumed:false,notes:''},
+    workouts:{workout1:{type:'',duration:0,startTime:'',location:'',description:''},workout2:{type:'',duration:0,startTime:'',location:'',description:''}},
+    hydration:{targetLitres:state.settings.dailyWaterTargetLitres||3.8,consumedLitres:0},
+    reading:{bookId:'',bookName:'',author:'',startPage:0,endPage:0,pagesRead:0,dailyLearning:'',importantQuotes:'',application:''},
+    submitted:false,status:'not_started',completionPercent:0
+  };
+}
+function toMin(t){ if(!t||!/^\d{2}:\d{2}$/.test(t)) return null; const [h,m]=t.split(':').map(Number); return h*60+m; }
+function calcGap(w1,w2){
+  const s1=toMin(w1.startTime),s2=toMin(w2.startTime),d1=Number(w1.duration||0),d2=Number(w2.duration||0);
+  if(s1===null||s2===null||d1<=0||d2<=0) return null;
+  const a=s1<=s2?{s:s1,d:d1}:{s:s2,d:d2}, b=s1<=s2?{s:s2,d:d2}:{s:s1,d:d1};
+  return b.s-(a.s+a.d);
+}
+function calcPages(r){
+  const s=Number(r.startPage||0), e=Number(r.endPage||0);
+  if(e>0 && e>=s) return s===0?e:e-s+1;
+  return Math.max(0,Number(r.pagesRead||0));
+}
+function evaluate(entry, dateStr) {
+  const s=state.settings, n=entry.nutrition, w1=entry.workouts.workout1, w2=entry.workouts.workout2, h=entry.hydration, r=entry.reading;
+  const target=Number(h.targetLitres||s.dailyWaterTargetLitres||3.8), minW=Number(s.minWorkoutMinutes||45), minP=Number(s.minReadingPages||10);
+  const errs={nutrition:[],workouts:[],hydration:[],reading:[],photo:[]};
+  const hasMeal=Boolean(n.breakfast.trim()||n.lunch.trim()||n.eveningSnacks.trim()||n.dinner.trim()||n.otherFood.trim());
+  if(!hasMeal) errs.nutrition.push('Log at least one meal.');
+  if(s.noCheatMeals && n.cheatMeal) errs.nutrition.push('Cheat meal must be No.');
+  if(s.noAlcohol && n.alcoholConsumed) errs.nutrition.push('Alcohol consumed must be No.');
+  if(!w1.type.trim()) errs.workouts.push('Workout 1 type required.');
+  if(Number(w1.duration||0)<minW) errs.workouts.push(`Workout 1 needs ≥ ${minW} min.`);
+  if(!w1.location) errs.workouts.push('Workout 1 location required.');
+  if(!w2.type.trim()) errs.workouts.push('Workout 2 type required.');
+  if(Number(w2.duration||0)<minW) errs.workouts.push(`Workout 2 needs ≥ ${minW} min.`);
+  if(!w2.location) errs.workouts.push('Workout 2 location required.');
+  if(s.requireOutdoorWorkout && w1.location!=='outdoor' && w2.location!=='outdoor') errs.workouts.push('At least one workout must be Outdoor.');
+  const gap=calcGap(w1,w2);
+  if(gap!==null && gap<0) errs.workouts.push('Workout times overlap.');
+  if(Number(h.consumedLitres||0)+1e-6<target) errs.hydration.push(`${Math.max(0,target-Number(h.consumedLitres||0)).toFixed(2)} L remaining.`);
+  const pages=calcPages(r);
+  if(!r.bookName.trim()) errs.reading.push('Book name required.');
+  if(pages<minP) errs.reading.push(`Read at least ${minP} pages (${pages} so far).`);
+  const hasPhoto=Boolean(state.photos[dateStr]);
+  if(s.requireProgressPhoto && !hasPhoto) errs.photo.push('Capture and save today’s progress photo.');
+  const ok={nutrition:!errs.nutrition.length,workouts:!errs.workouts.length,hydration:!errs.hydration.length,reading:!errs.reading.length,photo:!errs.photo.length};
+  const done=Object.values(ok).filter(Boolean).length;
+  return { ok, errs, done, pct:Math.round(done/5*100), all:done===5, gap, pages, hasMeal, target, remWater:Math.max(0,target-Number(h.consumedLitres||0)) };
+}
+
+function computeStats() {
+  const today = getTodayStr();
+  let completed=0, partial=0, missed=0, longest=0, run=0, workouts=0, wMin=0, water=0, pages=0, nutLogged=0, nutClean=0, nutBad=0;
+  const monthly=Array.from({length:12},(_,i)=>({name:MSHORT[i],total:0,done:0,pct:0}));
+  const heat=[];
+  for(let d=1;d<=TOTAL;d++){
+    const ds=dateFromDay(d), m=Number(ds.slice(5,7))-1, e=state.entries[ds];
+    monthly[m].total++;
+    const isToday=ds===today, isFut=ds>today, isPast=ds<today;
+    let st='future';
+    if(e?.submitted && e.status==='completed'){ st='completed'; completed++; monthly[m].done++; run++; longest=Math.max(longest,run); }
+    else if(isFut) st='future';
+    else if(isToday){ st=(e&&e.completionPercent>0)?'partial':'today'; if(st==='partial') partial++; }
+    else if(isPast){ run=0; if(e&&e.completionPercent>0){ st='partial'; partial++; } else { st='missed'; missed++; } }
+    if(e){
+      const d1=Number(e.workouts?.workout1?.duration||0), d2=Number(e.workouts?.workout2?.duration||0);
+      if(d1>=state.settings.minWorkoutMinutes) workouts++;
+      if(d2>=state.settings.minWorkoutMinutes) workouts++;
+      wMin+=d1+d2; water+=Number(e.hydration?.consumedLitres||0); pages+=Number(e.reading?.pagesRead||0);
+      const n=e.nutrition||{};
+      if(n.breakfast||n.lunch||n.eveningSnacks||n.dinner||n.otherFood){ nutLogged++; if(!n.cheatMeal&&!n.alcoholConsumed) nutClean++; else nutBad++; }
+    }
+    heat.push({date:ds,day:d,st,isToday,pct:e?.completionPercent||0});
+  }
+  let curStreak=0;
+  let c=dayNum(today);
+  if(!(state.entries[dateFromDay(c)]?.submitted && state.entries[dateFromDay(c)]?.status==='completed')) c--;
+  while(c>=1){ const e=state.entries[dateFromDay(c)]; if(e?.submitted&&e.status==='completed'){curStreak++;c--;} else break; }
+  monthly.forEach(m=>m.pct=m.total?Math.round(m.done/m.total*100):0);
+  const photoCount=Object.keys(state.photos).length;
+  const booksDone=state.books.filter(b=>b.status==='completed').length;
+  const curDay=dayNum(today);
+  const todayE=state.entries[today];
+  const todayStatus=todayE?.submitted&&todayE.status==='completed'?'completed':(todayE&&todayE.completionPercent>0?'partial':'pending');
+  return { today, curDay, completed, remaining:TOTAL-completed, partial, missed, curStreak, longest, overall:Number((completed/TOTAL*100).toFixed(1)), workouts, wHours:(wMin/60).toFixed(1), water:water.toFixed(1), pages, booksDone, photoCount, nutLogged, nutClean, nutBad, nutPct:nutLogged?Math.round(nutClean/nutLogged*100):0, monthly, heat, todayStatus, todayPct:todayE?.completionPercent||0 };
+}
+
+// Toast & Modal
+let toastTimer;
+function toast(type, msg){
+  const root=document.getElementById('toastRoot');
+  const cls={ok:'toast-ok',warn:'toast-warn',bad:'toast-bad',info:'toast-info'}[type]||'toast-info';
+  root.innerHTML=`<div class="toast ${cls} enter">${esc(msg)}</div>`;
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>root.innerHTML='',4500);
+}
+function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+function showCelebrate(msg, streak){
+  document.getElementById('modalRoot').innerHTML=`
+    <div class="modal-bg" onclick="closeModal()">
+      <div class="card hud modal enter" style="text-align:center;padding:30px" onclick="event.stopPropagation()">
+        <div style="width:74px;height:74px;border-radius:50%;margin:0 auto 16px;background:linear-gradient(135deg,#ff5c1a,#ef233c);display:grid;place-items:center;font-size:32px;box-shadow:0 0 40px rgba(255,92,26,.6)">🏆</div>
+        <div class="font-mono org" style="font-size:11px;letter-spacing:.22em;text-transform:uppercase">Mission Accomplished</div>
+        <h2 class="font-disp mt1" style="font-size:24px;text-transform:uppercase">${esc(msg)}</h2>
+        <p class="text2 mt2" style="font-size:13px">Current active streak: <strong class="org">${streak} ${streak===1?'day':'days'}</strong></p>
+        <button class="btn btn-primary mt4" style="width:100%" onclick="closeModal();go('dashboard')">Return to Command Center</button>
+      </div>
+    </div>`;
+}
+
+// Chrome
+function toggleMobile(open){
+  document.getElementById('sidebar').classList.toggle('open',open);
+  document.getElementById('backdrop').classList.toggle('open',open);
+}
+function toggleTheme(){
+  const dark=document.documentElement.classList.toggle('dark');
+  localStorage.setItem('hc2027_theme',dark?'dark':'light');
+  document.getElementById('themeBtn').textContent=dark?'🌙 Tactical Dark':'☀ Daylight Mode';
+}
+function go(page, date){
+  stopCam();
+  state.page=page;
+  if(date) state.journalDate=date;
+  else if(page==='journal' && !state.journalDate) state.journalDate=getTodayStr();
+  toggleMobile(false);
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function renderChrome(st){
+  document.getElementById('sideDay').textContent=`Day ${st.curDay} / 365`;
+  document.getElementById('sideDone').textContent=`${st.completed} Done`;
+  document.getElementById('sideBar').style.width=`${Math.min(100,(st.completed/365)*100)}%`;
+  document.getElementById('sideStreak').textContent=`${st.curStreak} Day Active Streak`;
+  document.getElementById('topDay').textContent=`Day ${st.curDay}/365`;
+  document.getElementById('topStreak').textContent=`🔥 ${st.curStreak} Streak`;
+  document.getElementById('nav').innerHTML=NAV.map(([id,ic,lbl])=>`
+    <button class="nav-btn ${state.page===id?'active':''}" onclick="go('${id}'${id==='journal'?`,'${st.today}'`:''})">
+      <span style="width:18px;text-align:center">${ic}</span><span>${lbl}</span>
+    </button>`).join('');
+}
+
+// Circular Gauge SVG
+function gaugeSVG(pct, sub, emerald){
+  const size=220, sw=14, r=(size-sw*2-18)/2, cx=size/2, cy=size/2, circ=2*Math.PI*r, off=circ-(Math.min(100,pct)/100)*circ;
+  const ticks=Array.from({length:36},(_,i)=>{
+    const d=i*10, rad=(d-90)*Math.PI/180, o=r+sw/2+8, inn=o-(d%90===0?6:3);
+    return `<line x1="${cx+inn*Math.cos(rad)}" y1="${cy+inn*Math.sin(rad)}" x2="${cx+o*Math.cos(rad)}" y2="${cy+o*Math.sin(rad)}" stroke="${d%90===0?'rgba(255,92,26,.75)':'rgba(148,163,184,.28)'}" stroke-width="${d%90===0?2:1}"/>`;
+  }).join('');
+  return `<div style="position:relative;width:${size}px;height:${size}px;margin:0 auto">
+    <svg width="${size}" height="${size}">
+      <defs><linearGradient id="gg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${emerald?'#10b981':'#ff7a33'}"/>
+        <stop offset="100%" stop-color="${emerald?'#34d399':'#ef233c'}"/>
+      </linearGradient></defs>
+      ${ticks}
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(148,163,184,.14)" stroke-width="${sw}"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#gg)" stroke-width="${sw}" stroke-linecap="round"
+        stroke-dasharray="${circ}" stroke-dashoffset="${off}" transform="rotate(-90 ${cx} ${cy})" style="transition:stroke-dashoffset .7s ease"/>
+    </svg>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+      <div class="font-disp" style="font-size:40px;font-weight:700;line-height:1">${pct}<span class="org" style="font-size:20px">%</span></div>
+      <div class="font-mono muted mt1" style="font-size:10px;letter-spacing:.18em;text-transform:uppercase">2027 Complete</div>
+      <div class="muted" style="font-size:11px;margin-top:2px">${sub}</div>
+    </div>
+  </div>`;
+}
+
+// ---------- PAGES ----------
+function viewDashboard(st){
+  const q=QUOTES[(st.curDay-1+state.quoteOffset)%QUOTES.length];
+  const now=getNowIST();
+  const warn=st.todayStatus!=='completed' && now.secsLeft>0 && now.secsLeft<=state.settings.warningHoursBeforeMidnight*3600;
+  const te=state.entries[st.today]||emptyEntry();
+  const ev=evaluate(te,st.today);
+  const mods=[
+    ['nutrition','🍽','Nutrition Plan','Clean meals · no cheat/alc'],
+    ['workouts','💪','Two Workouts',`2 × ${state.settings.minWorkoutMinutes} min (1 outdoor)`],
+    ['hydration','💧','Hydration',`${te.hydration.consumedLitres||0} / ${state.settings.dailyWaterTargetLitres} L`],
+    ['reading','📖','Reading',`${ev.pages} / ${state.settings.minReadingPages} pages`],
+    ['photo','📸','Progress Photo','Private IndexedDB selfie'],
+  ];
+  const activeBook=state.books.find(b=>b.status==='reading')||state.books.find(b=>b.status==='planned');
+  return `<div class="enter">
+    <div class="between mb3">
+      <div>
+        <span class="pill pill-org mb2">● Mission Day ${st.curDay} of 365 · Asia/Kolkata</span>
+        <h1 class="font-disp" style="font-size:34px;font-weight:700;text-transform:uppercase;letter-spacing:.03em">2027 Hard <span class="text-grad">Challenge</span></h1>
+        <p class="text2" style="font-size:14px">${readableDate(st.today)}</p>
+      </div>
+      <div class="flex">
+        <button class="btn btn-sec" onclick="toggleTheme()">◐ Theme</button>
+        <button class="btn btn-primary" onclick="go('journal','${st.today}')">${st.todayStatus==='completed'?"View Today's Log":"Execute Today's Challenge"} →</button>
+      </div>
+    </div>
+
+    ${warn?`<div class="card mb3 between" style="border-color:rgba(245,158,11,.5);background:linear-gradient(90deg,rgba(245,158,11,.15),rgba(239,35,60,.12))">
+      <div><div class="font-disp amb" style="font-weight:700;text-transform:uppercase">⚠ Midnight Deadline Approaching</div><div class="text2" style="font-size:12px">Submit Day ${st.curDay} before 00:00 IST to protect your streak.</div></div>
+      <div class="font-mono amb" style="font-size:22px;font-weight:700" data-clock>${fmtClock(now.secsLeft)}</div>
+    </div>`:''}
+
+    <div class="grid g-hero mb3">
+      <div class="card hud" style="text-align:center;display:flex;flex-direction:column;justify-content:space-between">
+        <div class="between mb2">
+          <span class="font-mono muted" style="font-size:10px;text-transform:uppercase;letter-spacing:.16em">Annual Completion</span>
+          <span class="pill ${st.todayStatus==='completed'?'pill-ok':st.todayStatus==='partial'?'pill-warn':'pill-blue'}">Today: ${st.todayStatus}</span>
+        </div>
+        ${gaugeSVG(st.overall,`${st.completed} of 365 days`,st.todayStatus==='completed')}
+        <div class="between mt3" style="padding-top:12px;border-top:1px solid var(--border);font-size:12px">
+          <span class="text2">Day Reset In</span>
+          <strong class="font-mono" data-clock>${fmtClock(now.secsLeft)}</strong>
+        </div>
+      </div>
+
+      <div class="grid g-3">
+        ${[
+          ['Current Day',st.curDay,'/ 365','pill-blue'],
+          ['Days Completed',st.completed,'days','pill-ok'],
+          ['Days Remaining',st.remaining,'left','pill-warn'],
+          ['Current Streak',st.curStreak,'days','pill-org'],
+          ['Longest Streak',st.longest,'best','pill-bad'],
+          ["Today's Readiness",ev.pct,'%','pill-blue'],
+        ].map(([l,v,u,c])=>`<div class="card card-hover" style="display:flex;flex-direction:column;justify-content:space-between">
+          <div class="between"><span class="font-mono muted" style="font-size:10px;text-transform:uppercase;letter-spacing:.12em">${l}</span><span class="pill ${c}" style="padding:2px 7px">●</span></div>
+          <div style="margin-top:18px;display:flex;align-items:baseline;gap:6px"><span class="font-disp" style="font-size:38px;font-weight:700">${v}</span><span class="font-mono muted" style="font-size:12px;text-transform:uppercase">${u}</span></div>
+        </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="card mb3">
+      <div class="between mb2">
+        <div><h2 class="font-disp" style="font-size:18px;text-transform:uppercase">Today’s Five Directives</h2><p class="muted" style="font-size:12px">Complete all 5 protocols before midnight IST.</p></div>
+        <button class="font-mono org" style="font-size:11px;text-transform:uppercase" onclick="go('journal','${st.today}')">Open Journal →</button>
+      </div>
+      <div class="grid g-5 mt2">
+        ${mods.map(([k,ic,lbl,desc])=>{
+          const ok=ev.ok[k];
+          return `<button class="card card-hover" style="text-align:left;padding:14px;border-color:${ok?'rgba(16,185,129,.45)':'var(--border)'};background:${ok?'rgba(16,185,129,.09)':'var(--bg-alt)'}" onclick="go('journal','${st.today}')">
+            <div class="between mb2"><span style="font-size:20px">${ic}</span><span style="width:10px;height:10px;border-radius:50%;background:${ok?'#34d399':'rgba(148,163,184,.35)'}"></span></div>
+            <div class="font-disp" style="font-size:14px;font-weight:700;text-transform:uppercase">${lbl}</div>
+            <div class="muted mt1" style="font-size:11px">${desc}</div>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="grid g-2">
+      <div class="card hud">
+        <div class="between mb2">
+          <span class="font-mono org" style="font-size:10px;text-transform:uppercase;letter-spacing:.2em">Daily Command Brief</span>
+          <button class="btn btn-sec" style="padding:5px 10px" onclick="state.quoteOffset++;render()">↻</button>
+        </div>
+        <blockquote class="font-disp" style="font-size:21px;font-weight:600;line-height:1.35">“${q[0]}”</blockquote>
+        <div class="font-mono muted mt2" style="font-size:11px;text-transform:uppercase">— ${q[1]}</div>
+      </div>
+      <div class="card">
+        <div class="between mb2">
+          <span class="font-mono muted" style="font-size:10px;text-transform:uppercase;letter-spacing:.2em">Active Reading Objective</span>
+          <button class="font-mono org" style="font-size:11px;text-transform:uppercase" onclick="go('reading')">Planner →</button>
+        </div>
+        ${activeBook?`
+          <h3 class="font-disp" style="font-size:19px">${esc(activeBook.title)}</h3>
+          <p class="text2" style="font-size:12px">${esc(activeBook.author||'Nonfiction')}</p>
+          <div class="between font-mono mt3" style="font-size:12px"><span>${activeBook.currentPage}/${activeBook.totalPages} pages</span><span class="org">${Math.round(activeBook.currentPage/activeBook.totalPages*100)}%</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100,activeBook.currentPage/activeBook.totalPages*100)}%"></div></div>
+        `:`<p class="text2" style="font-size:13px">No books scheduled yet. Add a nonfiction book to auto-calculate daily reading targets.</p>
+          <button class="btn btn-sec mt3" onclick="go('reading')">+ Add First Book</button>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+function viewCalendar(st){
+  const list = state.calMonth==='all' ? Array.from({length:12},(_,i)=>i) : [Number(state.calMonth)];
+  const map = new Map(st.heat.map(h=>[h.date,h]));
+  return `<div class="enter">
+    <div class="between mb3">
+      <div>
+        <div class="font-mono org" style="font-size:10px;letter-spacing:.2em;text-transform:uppercase">Full-Year Tactical Operations Grid</div>
+        <h1 class="font-disp" style="font-size:32px;text-transform:uppercase">2027 Calendar</h1>
+        <p class="text2" style="font-size:13px">Click any date from Jan 1 to Dec 31, 2027 to open that day's journal.</p>
+      </div>
+      <select class="inp" style="width:auto" onchange="state.calMonth=this.value;render()">
+        <option value="all" ${state.calMonth==='all'?'selected':''}>All 12 Months</option>
+        ${MONTHS.map((m,i)=>`<option value="${i}" ${state.calMonth===String(i)?'selected':''}>${m} 2027</option>`).join('')}
+      </select>
+    </div>
+
+    <div class="card mb3 row-wrap" style="font-size:12px">
+      <span class="pill pill-ok">Green · Completed (${st.completed})</span>
+      <span class="pill pill-warn">Yellow · Partial (${st.partial})</span>
+      <span class="pill pill-bad">Red · Missed (${st.missed})</span>
+      <span class="pill" style="color:var(--muted);border-color:var(--border)">Grey · Future</span>
+      <span class="pill pill-blue">Blue · Current Date</span>
+    </div>
+
+    <div class="grid ${state.calMonth==='all'?'g-3':''}">
+      ${list.map(mIdx=>{
+        const first=new Date(Date.UTC(YEAR,mIdx,1)).getUTCDay();
+        const dim=new Date(Date.UTC(YEAR,mIdx+1,0)).getUTCDate();
+        let cells='';
+        for(let i=0;i<first;i++) cells+='<div></div>';
+        for(let d=1;d<=dim;d++){
+          const ds=`${YEAR}-${String(mIdx+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+          const info=map.get(ds)||{st:'future',day:dayNum(ds),pct:0};
+          cells+=`<button class="cal-cell st-${info.st} ${info.isToday?'st-today':''}" onclick="go('journal','${ds}')" title="Day ${info.day} · ${ds} · ${info.st.toUpperCase()}">${d}</button>`;
+        }
+        return `<div class="card">
+          <div class="between mb2"><strong class="font-disp" style="text-transform:uppercase">${MONTHS[mIdx]} 2027</strong><span class="font-mono muted" style="font-size:11px">${st.monthly[mIdx].done}/${st.monthly[mIdx].total} · ${st.monthly[mIdx].pct}%</span></div>
+          <div class="cal-grid mb2 font-mono muted" style="font-size:10px;text-align:center">${['S','M','T','W','T','F','S'].map(x=>`<div>${x}</div>`).join('')}</div>
+          <div class="cal-grid">${cells}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+// Journal drafting helpers
+function getEditEntry(ds){
+  if(!state.entries[ds]) state.entries[ds]=emptyEntry();
+  return state.entries[ds];
+}
+function persistEntry(ds){
+  const e=state.entries[ds];
+  const ev=evaluate(e,ds);
+  e.completionPercent=ev.pct;
+  e.reading.pagesRead=ev.pages;
+  saveJSON('hc2027_entries',state.entries);
+}
+function jSet(path, val){
+  const ds=state.journalDate, e=getEditEntry(ds);
+  const parts=path.split('.');
+  let obj=e; for(let i=0;i<parts.length-1;i++) obj=obj[parts[i]];
+  obj[parts[parts.length-1]]=val;
+  persistEntry(ds);
+  render();
+}
+function jWater(delta){
+  const ds=state.journalDate, e=getEditEntry(ds);
+  e.hydration.consumedLitres=Math.max(0,Math.min(20,Number(((e.hydration.consumedLitres||0)+delta).toFixed(2))));
+  persistEntry(ds); render();
+}
+function jPickBook(bookId){
+  const ds=state.journalDate, e=getEditEntry(ds), b=state.books.find(x=>x.id===bookId);
+  if(!b){ e.reading.bookId=''; persistEntry(ds); return render(); }
+  e.reading.bookId=b.id; e.reading.bookName=b.title; e.reading.author=b.author||'';
+  e.reading.startPage=Math.min(b.totalPages,(b.currentPage||0)+1);
+  e.reading.endPage=Math.min(b.totalPages,e.reading.startPage+state.settings.minReadingPages-1);
+  persistEntry(ds); render();
+}
+function saveDraftAction(){
+  const ds=state.journalDate, e=getEditEntry(ds);
+  if(e.submitted && e.status==='completed') return toast('warn','Completed days are locked.');
+  const ev=evaluate(e,ds);
+  e.status=ev.pct>0||ev.hasMeal?'partial':'not_started';
+  persistEntry(ds);
+  toast('info',`Draft saved for Day ${dayNum(ds)} (${ds}).`);
+  render();
+}
+function submitAction(){
+  const ds=state.journalDate, today=getTodayStr(), e=getEditEntry(ds);
+  if(ds>today) return toast('bad','Future dates cannot be submitted.');
+  if(e.submitted && e.status==='completed') return toast('warn','Duplicate submission blocked — already completed.');
+  const ev=evaluate(e,ds);
+  if(!ev.all){
+    e.status=ev.pct>0||ev.hasMeal?'partial':'missed';
+    persistEntry(ds);
+    const msgs=Object.entries(ev.errs).filter(([,a])=>a.length).map(([k,a])=>`${k.toUpperCase()}: ${a.join(' ')}`).join(' | ');
+    toast('warn',`Incomplete — saved for review, NOT completed. ${msgs}`);
+    return render();
+  }
+  e.submitted=true; e.status='completed'; e.submittedAt=new Date().toISOString(); e.completionPercent=100;
+  persistEntry(ds);
+  // Sync Reading Planner book
+  if(e.reading.bookId && e.reading.endPage>0){
+    const b=state.books.find(x=>x.id===e.reading.bookId);
+    if(b){
+      b.currentPage=Math.min(b.totalPages,Math.max(b.currentPage||0,Number(e.reading.endPage)));
+      if(b.currentPage>=b.totalPages) b.status='completed'; else b.status='reading';
+      saveJSON('hc2027_books',state.books);
+    }
+  }
+  const st=computeStats();
+  showCelebrate(`Day ${dayNum(ds)} Completed! ${st.remaining} days remaining. Keep going!`, st.curStreak);
+  render();
+}
+
+// Live Webcam (getUserMedia + IndexedDB)
+function stopCam(){
+  if(state.camStream){ state.camStream.getTracks().forEach(t=>t.stop()); state.camStream=null; }
+}
+async function openCam(){
+  state.camError=''; state.capturedPreview=null;
+  if(!navigator.mediaDevices?.getUserMedia){
+    state.camError='Camera API unavailable in this context. Use localhost/HTTPS or import a local image below.';
+    return render();
+  }
+  try{
+    state.camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});
+    render();
+    requestAnimationFrame(()=>{
+      const v=document.getElementById('liveVideo');
+      if(v && state.camStream){ v.srcObject=state.camStream; v.play().catch(()=>{}); }
+    });
+  }catch(err){
+    state.camError = err.name==='NotAllowedError'?'Camera permission denied. Allow camera access in your browser settings and retry.':'Could not access camera: '+err.message;
+    render();
+  }
+}
+function captureCam(){
+  const v=document.getElementById('liveVideo');
+  if(!v) return;
+  const c=document.createElement('canvas');
+  const w=v.videoWidth||640, h=v.videoHeight||480, sc=Math.min(1,900/Math.max(w,h));
+  c.width=Math.round(w*sc); c.height=Math.round(h*sc);
+  const ctx=c.getContext('2d'); ctx.translate(c.width,0); ctx.scale(-1,1); ctx.drawImage(v,0,0,c.width,c.height);
+  state.capturedPreview=c.toDataURL('image/jpeg',0.85);
+  stopCam(); render();
+}
+async function saveCamPhoto(){
+  if(!state.capturedPreview) return;
+  const ds=state.journalDate;
+  const rec={date:ds,dayNumber:dayNum(ds),dataUrl:state.capturedPreview,capturedAt:new Date().toISOString()};
+  await idbPut(rec);
+  state.photos[ds]=rec; state.capturedPreview=null;
+  persistEntry(ds);
+  toast('ok','Progress photo saved privately in IndexedDB (never uploaded).');
+  render();
+}
+async function deleteCamPhoto(){
+  const ds=state.journalDate;
+  await idbDel(ds); delete state.photos[ds]; persistEntry(ds);
+  toast('info','Local photo removed.'); render();
+}
+function importCamFile(input){
+  const f=input.files?.[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ stopCam(); state.capturedPreview=r.result; state.camError=''; render(); };
+  r.readAsDataURL(f);
+}
+
+function viewJournal(st){
+  const ds=state.journalDate||st.today, e=getEditEntry(ds), ev=evaluate(e,ds);
+  const locked=e.submitted&&e.status==='completed', isFut=ds>st.today, dis=locked?'disabled':'';
+  const wPct=Math.min(100,Math.round((Number(e.hydration.consumedLitres||0)/ev.target)*100));
+  const savedP=state.photos[ds];
+  const dispImg=state.capturedPreview||savedP?.dataUrl;
+  const gapTxt=ev.gap===null?'Enter both start times & durations':ev.gap<0?`Overlap of ${Math.abs(ev.gap)} min`:`${Math.floor(ev.gap/60)}h ${ev.gap%60}m gap`;
+
+  return `<div class="enter" style="padding-bottom:96px">
+    <div class="between mb3">
+      <div>
+        <button class="font-mono org" style="font-size:11px;text-transform:uppercase;margin-bottom:6px" onclick="go('calendar')">← Back to Calendar</button>
+        <div class="row-wrap mb2">
+          <span class="pill pill-org">Day ${dayNum(ds)} of 365</span>
+          ${locked?'<span class="pill pill-ok">🔒 Completed & Locked</span>':''}
+          ${isFut?'<span class="pill pill-blue">Future Date · Submit Locked</span>':''}
+        </div>
+        <h1 class="font-disp" style="font-size:28px;text-transform:uppercase">${readableDate(ds)}</h1>
+      </div>
+      <div class="card" style="padding:12px 16px">
+        <div class="font-mono muted" style="font-size:10px;text-transform:uppercase">Readiness</div>
+        <div class="font-disp" style="font-size:22px">${ev.done}/5 <span class="org">${ev.pct}%</span></div>
+      </div>
+    </div>
+
+    <!-- 1. Nutrition -->
+    <section class="card mb3">
+      <div class="between mb2" style="border-bottom:1px solid var(--border);padding-bottom:12px">
+        <div><div class="font-mono muted" style="font-size:10px">SECTION 01</div><h2 class="font-disp" style="font-size:19px;text-transform:uppercase">Nutrition Plan · ${esc(state.settings.nutritionPlanName)}</h2></div>
+        <span class="pill ${ev.ok.nutrition?'pill-ok':'pill-warn'}">${ev.ok.nutrition?'✓ Complete':'Incomplete'}</span>
+      </div>
+      <div class="grid g-2">
+        ${[['breakfast','Breakfast'],['lunch','Lunch'],['eveningSnacks','Evening Snacks'],['dinner','Dinner'],['otherFood','Other Food / Drinks']].map(([k,l])=>`
+          <div><label class="lbl">${l}</label><input class="inp" ${dis} value="${esc(e.nutrition[k])}" onchange="jSet('nutrition.${k}',this.value)" placeholder="Record ${l.toLowerCase()}..." /></div>`).join('')}
+        <div><label class="lbl">Additional Notes</label><input class="inp" ${dis} value="${esc(e.nutrition.notes)}" onchange="jSet('nutrition.notes',this.value)" placeholder="Energy, cravings, prep..." /></div>
+      </div>
+      <div class="grid g-2 mt3">
+        <div class="card between" style="background:var(--bg-alt);padding:14px">
+          <div><strong>Cheat Meal?</strong><div class="muted" style="font-size:11px">Rule: No cheat meals</div></div>
+          <div class="flex">
+            <button ${dis} class="btn ${!e.nutrition.cheatMeal?'pill-ok':'btn-sec'}" onclick="jSet('nutrition.cheatMeal',false)">No</button>
+            <button ${dis} class="btn ${e.nutrition.cheatMeal?'pill-bad':'btn-sec'}" onclick="jSet('nutrition.cheatMeal',true)">Yes</button>
+          </div>
+        </div>
+        <div class="card between" style="background:var(--bg-alt);padding:14px">
+          <div><strong>Alcohol Consumed?</strong><div class="muted" style="font-size:11px">Rule: Zero alcohol</div></div>
+          <div class="flex">
+            <button ${dis} class="btn ${!e.nutrition.alcoholConsumed?'pill-ok':'btn-sec'}" onclick="jSet('nutrition.alcoholConsumed',false)">No</button>
+            <button ${dis} class="btn ${e.nutrition.alcoholConsumed?'pill-bad':'btn-sec'}" onclick="jSet('nutrition.alcoholConsumed',true)">Yes</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Workouts -->
+    <section class="card mb3">
+      <div class="between mb2" style="border-bottom:1px solid var(--border);padding-bottom:12px">
+        <div><div class="font-mono muted" style="font-size:10px">SECTION 02</div><h2 class="font-disp" style="font-size:19px;text-transform:uppercase">Two ${state.settings.minWorkoutMinutes}-Minute Workouts</h2></div>
+        <span class="pill ${ev.ok.workouts?'pill-ok':'pill-warn'}">${ev.ok.workouts?'✓ Complete':'Incomplete'}</span>
+      </div>
+      <div class="grid g-2">
+        ${['workout1','workout2'].map((wk,i)=>{const w=e.workouts[wk]; return `
+          <div class="card" style="background:var(--bg-alt)">
+            <h3 class="font-disp org mb2" style="text-transform:uppercase">Workout 0${i+1}</h3>
+            <div class="mb2"><label class="lbl">Type</label><input class="inp" ${dis} value="${esc(w.type)}" onchange="jSet('workouts.${wk}.type',this.value)" placeholder="Running / Strength / HIIT" /></div>
+            <div class="grid g-2 mb2">
+              <div><label class="lbl">Duration (min)</label><input class="inp font-mono" type="number" ${dis} value="${w.duration||''}" onchange="jSet('workouts.${wk}.duration',Number(this.value))" placeholder="45" /></div>
+              <div><label class="lbl">Start Time</label><input class="inp font-mono" type="time" ${dis} value="${esc(w.startTime)}" onchange="jSet('workouts.${wk}.startTime',this.value)" /></div>
+            </div>
+            <label class="lbl">Location</label>
+            <div class="grid g-2 mb2">
+              <button ${dis} class="btn ${w.location==='outdoor'?'pill-ok':'btn-sec'}" onclick="jSet('workouts.${wk}.location','outdoor')">Outdoor</button>
+              <button ${dis} class="btn ${w.location==='indoor'?'pill-blue':'btn-sec'}" onclick="jSet('workouts.${wk}.location','indoor')">Indoor</button>
+            </div>
+            <label class="lbl">Description</label>
+            <textarea class="inp" rows="2" ${dis} onchange="jSet('workouts.${wk}.description',this.value)">${esc(w.description)}</textarea>
+          </div>`; }).join('')}
+      </div>
+      <div class="card between mt2" style="background:var(--bg-alt);padding:12px 16px;font-size:12px">
+        <span class="font-mono muted">TIME GAP BETWEEN WORKOUTS:</span>
+        <strong class="font-mono ${ev.gap!==null&&ev.gap<0?'red':''}">${gapTxt}</strong>
+      </div>
+    </section>
+
+    <!-- 3. Hydration -->
+    <section class="card mb3">
+      <div class="between mb2" style="border-bottom:1px solid var(--border);padding-bottom:12px">
+        <div><div class="font-mono muted" style="font-size:10px">SECTION 03</div><h2 class="font-disp" style="font-size:19px;text-transform:uppercase">Hydration Protocol</h2></div>
+        <span class="pill ${ev.ok.hydration?'pill-ok':'pill-warn'}">${ev.ok.hydration?'✓ Complete':'Incomplete'}</span>
+      </div>
+      <div class="water-tank mb3">
+        <div class="water-fill" style="width:${wPct}%"></div>
+        <div style="position:relative;z-index:2;height:100%;padding:0 18px;display:flex;align-items:center;justify-content:space-between;color:#fff;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px">
+          <span>${Number(e.hydration.consumedLitres||0).toFixed(2)} L / ${ev.target.toFixed(2)} L</span>
+          <span>${wPct}%</span>
+        </div>
+      </div>
+      <div class="between">
+        <div class="row-wrap">
+          <button ${dis} class="btn btn-sec" style="color:#38bdf8;border-color:rgba(14,165,233,.4)" onclick="jWater(0.25)">+250 ml</button>
+          <button ${dis} class="btn btn-sec" style="color:#38bdf8;border-color:rgba(14,165,233,.4)" onclick="jWater(0.5)">+500 ml</button>
+          <button ${dis} class="btn btn-sec" style="color:#38bdf8;border-color:rgba(14,165,233,.4)" onclick="jWater(1)">+1 Litre</button>
+          <button ${dis} class="btn btn-sec" onclick="jSet('hydration.consumedLitres',0)">Reset</button>
+        </div>
+        <div class="font-mono" style="font-size:13px">Remaining: <strong class="${ev.remWater===0?'emr':'sky'}">${ev.remWater===0?'DONE!':ev.remWater.toFixed(2)+' L'}</strong></div>
+      </div>
+    </section>
+
+    <!-- 4. Reading -->
+    <section class="card mb3">
+      <div class="between mb2" style="border-bottom:1px solid var(--border);padding-bottom:12px">
+        <div><div class="font-mono muted" style="font-size:10px">SECTION 04</div><h2 class="font-disp" style="font-size:19px;text-transform:uppercase">Daily Reading (Min ${state.settings.minReadingPages} Pages)</h2></div>
+        <span class="pill ${ev.ok.reading?'pill-ok':'pill-warn'}">${ev.ok.reading?'✓ Complete':'Incomplete'}</span>
+      </div>
+      ${state.books.length?`<div class="mb2"><label class="lbl">Select from Reading Planner</label>
+        <select class="inp" ${dis} onchange="jPickBook(this.value)">
+          <option value="">— Manual entry —</option>
+          ${state.books.map(b=>`<option value="${b.id}" ${e.reading.bookId===b.id?'selected':''}>${esc(b.title)} (${b.currentPage}/${b.totalPages}p)</option>`).join('')}
+        </select></div>`:''}
+      <div class="grid g-2 mb2">
+        <div><label class="lbl">Book Name</label><input class="inp" ${dis} value="${esc(e.reading.bookName)}" onchange="jSet('reading.bookName',this.value)" placeholder="Atomic Habits" /></div>
+        <div><label class="lbl">Author Name</label><input class="inp" ${dis} value="${esc(e.reading.author)}" onchange="jSet('reading.author',this.value)" placeholder="James Clear" /></div>
+      </div>
+      <div class="grid g-3 mb2">
+        <div><label class="lbl">Starting Page</label><input class="inp font-mono" type="number" ${dis} value="${e.reading.startPage||''}" onchange="jSet('reading.startPage',Number(this.value))" /></div>
+        <div><label class="lbl">Ending Page</label><input class="inp font-mono" type="number" ${dis} value="${e.reading.endPage||''}" onchange="jSet('reading.endPage',Number(this.value))" /></div>
+        <div class="card" style="background:var(--bg-alt);padding:10px;text-align:center"><div class="lbl" style="margin:0">Pages Read</div><div class="font-disp ${ev.pages>=state.settings.minReadingPages?'emr':'org'}" style="font-size:26px">${ev.pages}</div></div>
+      </div>
+      <div class="grid g-2">
+        <div><label class="lbl">Daily Learning</label><textarea class="inp" rows="2" ${dis} onchange="jSet('reading.dailyLearning',this.value)">${esc(e.reading.dailyLearning)}</textarea></div>
+        <div><label class="lbl">Important Quotes</label><textarea class="inp" rows="2" ${dis} onchange="jSet('reading.importantQuotes',this.value)">${esc(e.reading.importantQuotes)}</textarea></div>
+      </div>
+      <div class="mt2"><label class="lbl">How I Will Apply Today’s Learning</label><textarea class="inp" rows="2" ${dis} onchange="jSet('reading.application',this.value)">${esc(e.reading.application)}</textarea></div>
+    </section>
+
+    <!-- 5. Progress Photo -->
+    <section class="card">
+      <div class="between mb2" style="border-bottom:1px solid var(--border);padding-bottom:12px">
+        <div><div class="font-mono muted" style="font-size:10px">SECTION 05</div><h2 class="font-disp" style="font-size:19px;text-transform:uppercase">Daily Progress Photo</h2></div>
+        <span class="pill ${ev.ok.photo?'pill-ok':'pill-warn'}">${ev.ok.photo?'✓ Saved Locally':'Incomplete'}</span>
+      </div>
+      <div class="pill pill-ok mb2">🔒 100% Private · Stored Locally in IndexedDB · Never Uploaded</div>
+      ${state.camError?`<div class="card mb2" style="border-color:rgba(239,35,60,.4);background:rgba(239,35,60,.1);color:#fca5a5;font-size:13px">${esc(state.camError)}</div>`:''}
+      <div class="cam-box mb3">
+        ${state.camStream?`<video id="liveVideo" autoplay playsinline muted></video><div class="reticle"></div>`
+          : dispImg?`<img src="${dispImg}" alt="Progress" />`
+          : `<div style="text-align:center;color:#94a3b8;padding:24px"><div style="font-size:34px;margin-bottom:8px">📷</div><div class="font-disp" style="text-transform:uppercase">No Photo Captured Yet</div></div>`}
+      </div>
+      ${!locked?`<div class="row-wrap">
+        ${!state.camStream && !state.capturedPreview?`
+          <button class="btn btn-primary" onclick="openCam()">${savedP?'Retake via Webcam':'Open Webcam'}</button>
+          <label class="btn btn-sec" style="cursor:pointer">Import Local Photo<input type="file" accept="image/*" hidden onchange="importCamFile(this)"/></label>
+          ${savedP?`<button class="btn btn-danger" onclick="deleteCamPhoto()">Remove Photo</button>`:''}`:''}
+        ${state.camStream?`<button class="btn btn-primary" onclick="captureCam()">Capture Selfie</button><button class="btn btn-sec" onclick="stopCam();render()">Close Camera</button>`:''}
+        ${state.capturedPreview?`<button class="btn btn-primary" onclick="saveCamPhoto()">Save Photo</button><button class="btn btn-sec" onclick="openCam()">Retake Photo</button><button class="btn btn-sec" onclick="state.capturedPreview=null;render()">Cancel</button>`:''}
+      </div>`:''}
+    </section>
+
+    <div class="submit-bar">
+      <div class="font-mono" style="font-size:12px"><strong>${ev.done}/5</strong> Complete · Reset <span data-clock>${fmtClock(getNowIST().secsLeft)}</span></div>
+      <div class="flex">
+        ${!locked?`<button class="btn btn-sec" onclick="saveDraftAction()">Save Draft</button>`:''}
+        <button class="btn btn-primary" ${(locked||isFut)?'disabled':''} onclick="submitAction()">${locked?'✓ Day Completed':isFut?'Future Date Locked':'Submit Daily Challenge'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// Reading Planner
+function openBookModal(id){
+  const b = id ? state.books.find(x=>x.id===id) : {title:'',author:'',totalPages:250,currentPage:0,startDate:getTodayStr(),targetDate:'2027-01-25',color:'#ff5c1a'};
+  document.getElementById('modalRoot').innerHTML=`
+  <div class="modal-bg" onclick="closeModal()">
+    <div class="card modal enter" onclick="event.stopPropagation()">
+      <h2 class="font-disp mb3" style="text-transform:uppercase">${id?'Edit Book Timeline':'Add Book'}</h2>
+      <form onsubmit="saveBookForm(event,'${id||''}')">
+        <div class="mb2"><label class="lbl">Title *</label><input class="inp" required id="bkTitle" value="${esc(b.title)}" /></div>
+        <div class="grid g-2 mb2">
+          <div><label class="lbl">Author</label><input class="inp" id="bkAuthor" value="${esc(b.author)}" /></div>
+          <div><label class="lbl">Total Pages *</label><input class="inp font-mono" type="number" min="1" required id="bkTotal" value="${b.totalPages}" /></div>
+        </div>
+        <div class="grid g-3 mb3">
+          <div><label class="lbl">Current Page</label><input class="inp font-mono" type="number" min="0" id="bkCur" value="${b.currentPage||0}" /></div>
+          <div><label class="lbl">Start Date</label><input class="inp font-mono" type="date" min="2027-01-01" max="2027-12-31" id="bkStart" value="${b.startDate}" /></div>
+          <div><label class="lbl">Target Date</label><input class="inp font-mono" type="date" min="2027-01-01" max="2027-12-31" id="bkTarget" value="${b.targetDate}" /></div>
+        </div>
+        <div class="flex" style="justify-content:flex-end"><button type="button" class="btn btn-sec" onclick="closeModal()">Cancel</button><button class="btn btn-primary" type="submit">Save Book</button></div>
+      </form>
+    </div>
+  </div>`;
+}
+function saveBookForm(ev, id){
+  ev.preventDefault();
+  const total=Number(document.getElementById('bkTotal').value), cur=Math.min(total,Number(document.getElementById('bkCur').value||0));
+  const rec={
+    id:id||('bk_'+Date.now()), title:document.getElementById('bkTitle').value.trim(),
+    author:document.getElementById('bkAuthor').value.trim(), totalPages:total, currentPage:cur,
+    startDate:document.getElementById('bkStart').value, targetDate:document.getElementById('bkTarget').value,
+    status:cur>=total?'completed':cur>0?'reading':'planned'
+  };
+  if(rec.targetDate<rec.startDate) return toast('bad','Target date must be on or after start date.');
+  if(id){ const i=state.books.findIndex(x=>x.id===id); if(i>=0) state.books[i]=rec; }
+  else state.books.push(rec);
+  saveJSON('hc2027_books',state.books); closeModal(); toast('ok','Reading Planner saved.'); render();
+}
+function bookProgress(id, delta){
+  const b=state.books.find(x=>x.id===id); if(!b) return;
+  b.currentPage=Math.max(0,Math.min(b.totalPages,(b.currentPage||0)+delta));
+  b.status=b.currentPage>=b.totalPages?'completed':'reading';
+  saveJSON('hc2027_books',state.books); render();
+}
+function deleteBook(id){ state.books=state.books.filter(x=>x.id!==id); saveJSON('hc2027_books',state.books); render(); }
+function viewReading(st){
+  const list=state.bookFilter==='all'?state.books:state.books.filter(b=>b.status===state.bookFilter);
+  return `<div class="enter">
+    <div class="between mb3">
+      <div><div class="font-mono org" style="font-size:10px;letter-spacing:.2em;text-transform:uppercase">Intel & Knowledge</div><h1 class="font-disp" style="font-size:32px;text-transform:uppercase">Reading Planner</h1></div>
+      <button class="btn btn-primary" onclick="openBookModal('')">+ Add Book</button>
+    </div>
+    <div class="row-wrap mb3">
+      ${[['all','All'],['reading','Reading'],['planned','Upcoming'],['completed','Completed']].map(([k,l])=>`<button class="btn ${state.bookFilter===k?'pill-org':'btn-sec'}" onclick="state.bookFilter='${k}';render()">${l}</button>`).join('')}
+    </div>
+    ${list.length===0?`<div class="card" style="text-align:center;padding:48px"><h3 class="font-disp mb2">No Books Yet</h3><p class="text2 mb3" style="font-size:13px">Schedule nonfiction books to auto-calculate daily page targets.</p><button class="btn btn-primary" onclick="openBookModal('')">+ Add First Book</button></div>`:`
+    <div class="grid g-3">
+      ${list.map(b=>{
+        const span=Math.max(1,dayNum(b.targetDate)-dayNum(b.startDate)+1);
+        const daily=Math.ceil(b.totalPages/span);
+        const pct=Math.round((b.currentPage/b.totalPages)*100);
+        const over=b.status!=='completed'&&b.targetDate<st.today;
+        return `<div class="card">
+          <div class="between"><strong>${esc(b.title)}</strong><span class="pill ${b.status==='completed'?'pill-ok':over?'pill-bad':'pill-org'}">${over?'Overdue':b.status}</span></div>
+          <div class="muted" style="font-size:12px">${esc(b.author||'Nonfiction')}</div>
+          <div class="between font-mono mt3" style="font-size:11px"><span>${b.currentPage}/${b.totalPages}p</span><span class="org">${pct}%</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <div class="font-mono muted mt2" style="font-size:11px">Auto target: <strong style="color:var(--text)">${daily} p/day</strong> · ${b.startDate} → ${b.targetDate}</div>
+          <div class="row-wrap mt3">
+            ${b.status!=='completed'?`<button class="btn btn-sec" style="padding:6px 10px" onclick="bookProgress('${b.id}',10)">+10p</button>`:''}
+            <button class="btn btn-sec" style="padding:6px 10px" onclick="openBookModal('${b.id}')">Edit</button>
+            <button class="btn btn-danger" style="padding:6px 10px" onclick="deleteBook('${b.id}')">Delete</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`}
+  </div>`;
+}
+
+// Gallery
+function viewGallery(){
+  const all=Object.values(state.photos).sort((a,b)=>a.date.localeCompare(b.date));
+  const filtered=state.galMonth==='all'?all:all.filter(p=>p.date.slice(5,7)===String(Number(state.galMonth)+1).padStart(2,'0'));
+  const lp=all.find(p=>p.date===state.leftPhotoDate)||all[0];
+  const rp=all.find(p=>p.date===state.rightPhotoDate)||all[all.length-1];
+  return `<div class="enter">
+    <div class="between mb3">
+      <div><div class="font-mono emr" style="font-size:10px;letter-spacing:.2em;text-transform:uppercase">🔒 Local IndexedDB Vault</div><h1 class="font-disp" style="font-size:32px;text-transform:uppercase">Progress Gallery</h1></div>
+      <select class="inp" style="width:auto" onchange="state.galMonth=this.value;render()">
+        <option value="all" ${state.galMonth==='all'?'selected':''}>All Months (${all.length})</option>
+        ${MONTHS.map((m,i)=>`<option value="${i}" ${state.galMonth===String(i)?'selected':''}>${m} 2027</option>`).join('')}
+      </select>
+    </div>
+
+    ${all.length?`<div class="card hud mb3">
+      <div class="between mb2"><h2 class="font-disp" style="text-transform:uppercase">Day 1 vs Latest Comparison</h2>
+        <div class="flex"><button class="btn ${state.compareMode==='slider'?'pill-org':'btn-sec'}" onclick="state.compareMode='slider';render()">Split Slider</button><button class="btn ${state.compareMode==='side'?'pill-org':'btn-sec'}" onclick="state.compareMode='side';render()">Side-by-Side</button></div>
+      </div>
+      ${state.compareMode==='slider'?`<div class="compare-box">
+        <img src="${rp.dataUrl}" alt="Latest" />
+        <img id="leftCmp" src="${lp.dataUrl}" alt="Before" style="clip-path:inset(0 ${100-state.sliderPos}% 0 0)" />
+        <div id="cmpLine" style="position:absolute;top:0;bottom:0;left:${state.sliderPos}%;width:2px;background:var(--orange);box-shadow:0 0 12px var(--orange);pointer-events:none"></div>
+        <input type="range" min="0" max="100" value="${state.sliderPos}" oninput="state.sliderPos=this.value;document.getElementById('leftCmp').style.clipPath='inset(0 '+(100-this.value)+'% 0 0)';document.getElementById('cmpLine').style.left=this.value+'%'" />
+      </div>`:`<div class="grid g-2">
+        <div class="compare-box"><img src="${lp.dataUrl}" alt="Before"/></div>
+        <div class="compare-box"><img src="${rp.dataUrl}" alt="After"/></div>
+      </div>`}
+    </div>`:''}
+
+    ${filtered.length===0?`<div class="card" style="text-align:center;padding:48px"><h3 class="font-disp mb2">No Photos Yet</h3><p class="text2" style="font-size:13px">Open Today's Challenge and capture a selfie to build your private transformation gallery.</p></div>`:`
+    <div class="grid g-4">
+      ${filtered.map(p=>`<div class="card" style="padding:10px">
+        <img src="${p.dataUrl}" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px" />
+        <div class="between mt2"><strong class="font-disp">Day ${p.dayNumber}</strong><span class="font-mono muted" style="font-size:11px">${p.date}</span></div>
+      </div>`).join('')}
+    </div>`}
+  </div>`;
+}
+
+// Analytics
+function viewAnalytics(st){
+  const maxBar = Math.max(10, ...st.monthly.map(m=>m.pct));
+  const bars = st.monthly.map(m=>`
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px">
+      <div class="font-mono muted" style="font-size:10px">${m.pct}%</div>
+      <div style="width:100%;height:150px;background:rgba(148,163,184,.1);border-radius:8px;display:flex;align-items:flex-end;overflow:hidden">
+        <div style="width:100%;height:${(m.pct/maxBar)*100}%;background:linear-gradient(180deg,var(--orange),var(--crimson));border-radius:6px 6px 0 0;transition:.5s"></div>
+      </div>
+      <div class="font-mono muted" style="font-size:10px">${m.name}</div>
+    </div>`).join('');
+  const heatCol={completed:'#10b981',partial:'#fbbf24',missed:'#ef4444',today:'#3b82f6',future:'rgba(148,163,184,.18)'};
+  return `<div class="enter">
+    <div class="mb3"><div class="font-mono org" style="font-size:10px;letter-spacing:.2em;text-transform:uppercase">Telemetry & Metrics</div><h1 class="font-disp" style="font-size:32px;text-transform:uppercase">Analytics Command</h1></div>
+    <div class="grid g-5 mb3">
+      ${[
+        ['Workouts Done',st.workouts],['Workout Hours',st.wHours+'h'],['Water Total',st.water+'L'],
+        ['Pages Read',st.pages],['Books Done',st.booksDone],['Progress Photos',st.photoCount],
+        ['Current Streak',st.curStreak+'d'],['Longest Streak',st.longest+'d'],['Missed Days',st.missed],['Nutrition Clean',st.nutPct+'%']
+      ].map(([l,v])=>`<div class="card"><div class="font-mono muted" style="font-size:10px;text-transform:uppercase">${l}</div><div class="font-disp mt2" style="font-size:26px">${v}</div></div>`).join('')}
+    </div>
+
+    <div class="grid g-2 mb3">
+      <div class="card">
+        <h2 class="font-disp mb3" style="text-transform:uppercase">Monthly Completion %</h2>
+        <div style="display:flex;gap:8px;align-items:flex-end">${bars}</div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:center">
+        <h2 class="font-disp mb2" style="text-transform:uppercase">Nutrition Consistency</h2>
+        <p class="muted mb3" style="font-size:12px">${st.nutLogged} days logged</p>
+        ${gaugeSVG(st.nutPct, `${st.nutClean} clean · ${st.nutBad} violations`, true)}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="font-disp mb2" style="text-transform:uppercase">2027 Yearly Tactical Heatmap (365 Days)</h2>
+      <div class="heat-wrap mt2"><div class="heat-grid">
+        ${st.heat.map(c=>`<button class="heat-cell" onclick="go('journal','${c.date}')" style="background:${heatCol[c.st]}" title="Day ${c.day} (${c.date}) · ${c.st.toUpperCase()}"></button>`).join('')}
+      </div></div>
+    </div>
+  </div>`;
+}
+
+// Rules
+function viewRules(){
+  const s=state.settings;
+  const rules=[
+    ['01','Follow Selected Nutrition Plan',`Active: ${s.nutritionPlanName}. Log every meal.`],
+    ['02','No Cheat Meals',s.noCheatMeals?'Strictly enforced.':'Tracking only.'],
+    ['03','No Alcohol',s.noAlcohol?'Zero alcohol enforced.':'Tracking only.'],
+    ['04',`Two ${s.minWorkoutMinutes}-Minute Workouts`,'Complete two distinct daily training sessions.'],
+    ['05','At Least One Outdoor Workout',s.requireOutdoorWorkout?'Required daily.':'Optional.'],
+    ['06',`Hydration: ${s.dailyWaterTargetLitres} Litres`,'Complete your daily water goal before midnight.'],
+    ['07',`Read ${s.minReadingPages}+ Pages`,'Nonfiction or self-improvement books only.'],
+    ['08','Daily Progress Photo','Private local IndexedDB selfie — never uploaded.'],
+    ['09','Submit Before Midnight (IST)',`All 5 sections validated before 00:00 IST. Reminder: ${s.reminderTime}.`],
+  ];
+  return `<div class="enter">
+    <div class="between mb3"><div><div class="font-mono org" style="font-size:10px;letter-spacing:.2em;text-transform:uppercase">Operating Protocol</div><h1 class="font-disp" style="font-size:32px;text-transform:uppercase">Challenge Rules</h1></div><button class="btn btn-sec" onclick="go('settings')">Configure Targets</button></div>
+    <div class="grid g-3">${rules.map(([n,t,d])=>`<div class="card card-hover"><div class="font-mono org mb2">#${n}</div><h3 class="font-disp mb1" style="text-transform:uppercase">${t}</h3><p class="text2" style="font-size:13px">${d}</p></div>`).join('')}</div>
+  </div>`;
+}
+
+// Settings
+function saveSettingsForm(ev){
+  ev.preventDefault();
+  state.settings={
+    ...state.settings,
+    nutritionPlanName:document.getElementById('stPlan').value.trim(),
+    dailyWaterTargetLitres:Number(document.getElementById('stWater').value),
+    minWorkoutMinutes:Number(document.getElementById('stWork').value),
+    minReadingPages:Number(document.getElementById('stPages').value),
+    reminderTime:document.getElementById('stRem').value,
+    warningHoursBeforeMidnight:Number(document.getElementById('stWarn').value),
+    noCheatMeals:document.getElementById('stCheat').checked,
+    noAlcohol:document.getElementById('stAlc').checked,
+    requireOutdoorWorkout:document.getElementById('stOut').checked,
+    requireProgressPhoto:document.getElementById('stPic').checked,
+  };
+  saveJSON('hc2027_settings',state.settings);
+  toast('ok','Settings updated.'); render();
+}
+function exportJSON(){
+  const blob=new Blob([JSON.stringify({app:'2027 Hard Challenge',exportedAt:new Date().toISOString(),settings:state.settings,entries:state.entries,books:state.books,localPhotos:Object.values(state.photos)},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='2027-hard-challenge-backup.json'; a.click();
+  toast('ok','JSON backup exported (includes local photos).');
+}
+function exportCSV(){
+  const rows=[['Date','Day','Status','Submitted','Completion%','WaterL','PagesRead','CheatMeal','Alcohol']];
+  Object.entries(state.entries).forEach(([ds,e])=>rows.push([ds,dayNum(ds),e.status,e.submitted,e.completionPercent,e.hydration?.consumedLitres||0,e.reading?.pagesRead||0,e.nutrition?.cheatMeal,e.nutrition?.alcoholConsumed]));
+  const csv=rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='2027-hard-challenge.csv'; a.click();
+  toast('ok','CSV exported.');
+}
+function restoreJSON(inp){
+  const f=inp.files?.[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=async()=>{
+    try{
+      const p=JSON.parse(r.result);
+      if(p.entries) state.entries=p.entries;
+      if(p.books) state.books=p.books;
+      if(p.settings) state.settings={...DEFAULT_SETTINGS,...p.settings};
+      saveJSON('hc2027_entries',state.entries); saveJSON('hc2027_books',state.books); saveJSON('hc2027_settings',state.settings);
+      if(Array.isArray(p.localPhotos)) for(const ph of p.localPhotos){ await idbPut(ph); state.photos[ph.date]=ph; }
+      toast('ok','Backup restored!'); render();
+    }catch(err){ toast('bad','Invalid backup file: '+err.message); }
+  };
+  r.readAsText(f);
+}
+async function resetAll(){
+  const phrase=prompt('Type RESET 2027 to wipe all challenge data and local photos:');
+  if(phrase!=='RESET 2027') return toast('info','Reset cancelled.');
+  state.entries={}; state.books=[]; state.settings={...DEFAULT_SETTINGS}; state.photos={};
+  localStorage.removeItem('hc2027_entries'); localStorage.removeItem('hc2027_books'); localStorage.removeItem('hc2027_settings');
+  await idbClear(); toast('info','All data reset.'); render();
+}
+function viewSettings(){
+  const s=state.settings;
+  return `<div class="enter" style="max-width:860px">
+    <div class="mb3"><div class="font-mono org" style="font-size:10px;letter-spacing:.2em;text-transform:uppercase">Configuration & Vault</div><h1 class="font-disp" style="font-size:32px;text-transform:uppercase">Settings</h1></div>
+    <div class="card mb3"><div class="font-mono emr" style="font-size:11px;text-transform:uppercase">● Instant Standalone Mode Active</div><p class="text2 mt1" style="font-size:12px">Your records persist locally in browser storage and progress photos persist privately in IndexedDB. To switch to the full Node.js + Express + MongoDB backend, install Node.js and run <code>npm run dev</code> in this folder.</p></div>
+    <form class="card mb3" onsubmit="saveSettingsForm(event)">
+      <h2 class="font-disp mb3" style="text-transform:uppercase">Configurable Daily Targets</h2>
+      <div class="grid g-2 mb3">
+        <div style="grid-column:1/-1"><label class="lbl">Nutrition Plan Name</label><input class="inp" id="stPlan" value="${esc(s.nutritionPlanName)}"/></div>
+        <div><label class="lbl">Water Target (L)</label><input class="inp font-mono" id="stWater" type="number" step="0.1" value="${s.dailyWaterTargetLitres}"/></div>
+        <div><label class="lbl">Min Workout (min)</label><input class="inp font-mono" id="stWork" type="number" value="${s.minWorkoutMinutes}"/></div>
+        <div><label class="lbl">Min Reading Pages</label><input class="inp font-mono" id="stPages" type="number" value="${s.minReadingPages}"/></div>
+        <div><label class="lbl">Reminder Time (IST)</label><input class="inp font-mono" id="stRem" type="time" value="${s.reminderTime}"/></div>
+        <div><label class="lbl">Warning Window (hrs)</label><input class="inp font-mono" id="stWarn" type="number" value="${s.warningHoursBeforeMidnight}"/></div>
+      </div>
+      <div class="grid g-2 mb3" style="font-size:13px">
+        <label class="card between" style="background:var(--bg-alt);padding:12px;cursor:pointer">Enforce No Cheat Meals<input type="checkbox" id="stCheat" ${s.noCheatMeals?'checked':''}/></label>
+        <label class="card between" style="background:var(--bg-alt);padding:12px;cursor:pointer">Enforce Zero Alcohol<input type="checkbox" id="stAlc" ${s.noAlcohol?'checked':''}/></label>
+        <label class="card between" style="background:var(--bg-alt);padding:12px;cursor:pointer">Require Outdoor Workout<input type="checkbox" id="stOut" ${s.requireOutdoorWorkout?'checked':''}/></label>
+        <label class="card between" style="background:var(--bg-alt);padding:12px;cursor:pointer">Require Progress Photo<input type="checkbox" id="stPic" ${s.requireProgressPhoto?'checked':''}/></label>
+      </div>
+      <button class="btn btn-primary" type="submit">Save Settings</button>
+    </form>
+    <div class="card mb3">
+      <h2 class="font-disp mb3" style="text-transform:uppercase">Export, Backup & Restore</h2>
+      <div class="row-wrap">
+        <button class="btn btn-sec" onclick="exportJSON()">Export Full JSON (+ Photos)</button>
+        <button class="btn btn-sec" onclick="exportCSV()">Export CSV</button>
+        <label class="btn btn-sec" style="cursor:pointer">Restore JSON Backup<input type="file" accept="application/json" hidden onchange="restoreJSON(this)"/></label>
+      </div>
+    </div>
+    <div class="card" style="border-color:rgba(239,35,60,.4);background:rgba(239,35,60,.06)">
+      <h2 class="font-disp red mb2" style="text-transform:uppercase">Danger Zone</h2>
+      <button class="btn btn-danger" onclick="resetAll()">Reset Challenge Data</button>
+    </div>
+  </div>`;
+}
+
+// Render Loop
+function render(){
+  const st=computeStats();
+  renderChrome(st);
+  const el=document.getElementById('view');
+  if(state.page==='dashboard') el.innerHTML=viewDashboard(st);
+  else if(state.page==='calendar') el.innerHTML=viewCalendar(st);
+  else if(state.page==='journal') el.innerHTML=viewJournal(st);
+  else if(state.page==='reading') el.innerHTML=viewReading(st);
+  else if(state.page==='gallery') el.innerHTML=viewGallery();
+  else if(state.page==='analytics') el.innerHTML=viewAnalytics(st);
+  else if(state.page==='rules') el.innerHTML=viewRules();
+  else if(state.page==='settings') el.innerHTML=viewSettings();
+}
+
+// Live clock ticker
+setInterval(()=>{
+  const t=fmtClock(getNowIST().secsLeft);
+  document.getElementById('topClock').textContent=t;
+  document.querySelectorAll('[data-clock]').forEach(n=>n.textContent=t);
+},1000);
+
+// Boot
+(async()=>{
+  if(localStorage.getItem('hc2027_theme')==='light'){
+    document.documentElement.classList.remove('dark');
+    document.getElementById('themeBtn').textContent='☀ Daylight Mode';
+  }
+  const ph=await idbGetAll();
+  ph.forEach(p=>state.photos[p.date]=p);
+  if(ph.length){ state.leftPhotoDate=ph[0].date; state.rightPhotoDate=ph[ph.length-1].date; }
+  state.journalDate=getTodayStr();
+  render();
+})();
+</script>
+</body>
+</html>
